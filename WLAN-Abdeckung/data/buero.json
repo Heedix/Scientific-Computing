@@ -1,0 +1,65 @@
+{
+  "name": "Beispieletage Büro",
+  "grid_step_m": 0.25,
+  "rx_gain_dbi": 0,
+  "zones": [
+    {"name": "Büro West", "weight": 2, "polygon": [[0, 0], [10, 0], [10, 7], [0, 7]]},
+    {"name": "Büro Mitte", "weight": 2, "polygon": [[10, 0], [20, 0], [20, 7], [10, 7]]},
+    {"name": "Besprechung", "weight": 3, "polygon": [[20, 0], [31, 0], [31, 7], [20, 7]]},
+    {"name": "Flur", "weight": 1, "polygon": [[0, 7], [31, 7], [31, 10], [0, 10]]},
+    {"name": "Seminarraum", "weight": 3, "polygon": [[0, 10], [13, 10], [13, 17], [0, 17]]},
+    {"name": "Lager", "weight": 0.5, "polygon": [[13, 10], [24, 10], [24, 17], [13, 17]]}
+  ],
+  "materials": {
+    "beton": {"reference_thickness_m": 0.20, "loss_db": {"2.4": 8, "5": 13}},
+    "trockenbau": {"reference_thickness_m": 0.12, "loss_db": {"2.4": 3, "5": 5}},
+    "holztuer": {"reference_thickness_m": 0.04, "loss_db": {"2.4": 1.5, "5": 2.5}},
+    "glas": {"reference_thickness_m": 0.01, "loss_db": {"2.4": 2, "5": 3.5}}
+  },
+  "walls": [
+    {"start": [0, 0], "end": [31, 0], "material": "beton", "thickness_m": 0.24},
+    {"start": [31, 0], "end": [31, 10], "material": "beton", "thickness_m": 0.24},
+    {"start": [24, 10], "end": [31, 10], "material": "beton", "thickness_m": 0.24},
+    {"start": [24, 10], "end": [24, 17], "material": "beton", "thickness_m": 0.24},
+    {"start": [10, 17], "end": [24, 17], "material": "beton", "thickness_m": 0.24},
+    {"start": [3, 17], "end": [10, 17], "material": "glas", "thickness_m": 0.02},
+    {"start": [0, 17], "end": [3, 17], "material": "beton", "thickness_m": 0.24},
+    {"start": [0, 0], "end": [0, 17], "material": "beton", "thickness_m": 0.24},
+
+    {"start": [10, 0], "end": [10, 7], "material": "beton", "thickness_m": 0.20},
+    {"start": [20, 0], "end": [20, 7], "material": "beton", "thickness_m": 0.20},
+    {"start": [13, 10], "end": [13, 17], "material": "beton", "thickness_m": 0.20},
+
+    {"start": [0, 7], "end": [7, 7], "material": "trockenbau", "thickness_m": 0.12},
+    {"start": [7, 7], "end": [8.2, 7], "material": "holztuer", "thickness_m": 0.04},
+    {"start": [8.2, 7], "end": [12, 7], "material": "trockenbau", "thickness_m": 0.12},
+    {"start": [12, 7], "end": [13.2, 7], "material": "holztuer", "thickness_m": 0.04},
+    {"start": [13.2, 7], "end": [20, 7], "material": "trockenbau", "thickness_m": 0.12},
+    {"start": [20, 7], "end": [27, 7], "material": "beton", "thickness_m": 0.20},
+    {"start": [27, 7], "end": [28.2, 7], "material": "holztuer", "thickness_m": 0.04},
+    {"start": [28.2, 7], "end": [31, 7], "material": "beton", "thickness_m": 0.20},
+
+    {"start": [0, 10], "end": [5, 10], "material": "beton", "thickness_m": 0.20},
+    {"start": [5, 10], "end": [6.4, 10], "material": "holztuer", "thickness_m": 0.04},
+    {"start": [6.4, 10], "end": [13, 10], "material": "glas", "thickness_m": 0.01},
+    {"start": [13, 10], "end": [19, 10], "material": "trockenbau", "thickness_m": 0.12},
+    {"start": [20.4, 10], "end": [24, 10], "material": "trockenbau", "thickness_m": 0.12}
+  ],
+  "candidates": [
+    {"name": "West 1", "position": [3, 3]},
+    {"name": "West 2", "position": [8, 4]},
+    {"name": "Mitte 1", "position": [12, 3]},
+    {"name": "Mitte 2", "position": [17, 4]},
+    {"name": "Besprechung 1", "position": [23, 3]},
+    {"name": "Besprechung 2", "position": [28, 4]},
+    {"name": "Flur West", "position": [4, 8.5]},
+    {"name": "Flur Mitte", "position": [15, 8.5]},
+    {"name": "Flur Ost", "position": [27, 8.5]},
+    {"name": "Seminar 1", "position": [4, 13.5]},
+    {"name": "Seminar 2", "position": [10, 14]},
+    {"name": "Lager", "position": [19, 13.5]},
+    {"name": "Flur Mitte West", "position": [8, 8.5]},
+    {"name": "Flur Mitte Ost", "position": [21, 8.5]}
+  ],
+  "existing": ["Flur Mitte"]
+}

@@ -1,0 +1,5 @@
+# Ergänzung zu Jupiter-Lab/compose.yaml. Relative Pfade beziehen sich auf die Basisdatei.
+services:
+  jupyter:
+    volumes:
+      - ../WLAN-Abdeckung:/workspace/WLAN-Abdeckung
