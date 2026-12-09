@@ -1,4 +1,4 @@
-"""Deterministische Modelle für den direkten Ausbreitungspfad."""
+"""Deterministic models for the direct propagation path."""
 
 from dataclasses import dataclass
 
@@ -21,16 +21,16 @@ class Model:
 
     def __post_init__(self):
         if self.name not in MODEL_NAMES:
-            raise ValueError(f"Unbekanntes Ausbreitungsmodell: {self.name}")
+            raise ValueError(f"Unknown propagation model {self.name!r}.")
         if not np.all(np.isfinite([self.exponent, self.wall_scale, self.offset_db])):
-            raise ValueError("Modellparameter müssen endlich sein.")
+            raise ValueError("Model parameters must be finite.")
         if self.exponent <= 0 or self.wall_scale < 0:
-            raise ValueError("Der Exponent muss positiv und der Wandfaktor nichtnegativ sein.")
+            raise ValueError("The path loss exponent must be positive and the wall loss factor must be nonnegative.")
 
 
 def reference_loss_db(band_ghz):
     if band_ghz not in BANDS:
-        raise ValueError(f"Unbekanntes Frequenzband: {band_ghz}")
+        raise ValueError(f"Unsupported frequency band {band_ghz} GHz.")
     return 20 * np.log10(4 * np.pi * REFERENCE_M * band_ghz * 1e9 / LIGHT_SPEED_M_S)
 
 
@@ -45,7 +45,7 @@ def _cross(a, b):
 
 
 def wall_losses_db(plan, positions, points, band_ghz):
-    """Kreuzungen mit Liniensegmenten, linear mit Dicke und Weglänge skaliert."""
+    """Sum losses at wall crossings, scaling linearly with thickness and the oblique path factor."""
     direction = points - positions
     path_length = np.hypot(direction[..., 0], direction[..., 1])
     losses = np.zeros_like(path_length)
@@ -68,7 +68,7 @@ def wall_losses_db(plan, positions, points, band_ghz):
 
 
 def received_dbm(plan, access_points, points, band_ghz, model):
-    """Eine RSSI-Zeile je Access Point, eine Spalte je Empfangspunkt."""
+    """Return one RSSI row per access point and one column per receiver location."""
     reference = reference_loss_db(band_ghz)
     points = np.reshape(np.asarray(points, dtype=float), (-1, 2))
     signals = np.empty((len(access_points), len(points)))
@@ -83,9 +83,9 @@ def received_dbm(plan, access_points, points, band_ghz, model):
 
 
 def strongest_signal(signals, selection):
-    """Empfangsleistung des jeweils stärksten APs einer Konfiguration."""
+    """Return the received power from the strongest selected AP at each location."""
     if len(selection) == 0:
-        raise ValueError("Eine Netzwerkkonfiguration braucht mindestens einen AP.")
+        raise ValueError("A network configuration must include at least one AP.")
     combined = signals[selection[0]].copy()
     for index in selection[1:]:
         np.maximum(combined, signals[index], out=combined)

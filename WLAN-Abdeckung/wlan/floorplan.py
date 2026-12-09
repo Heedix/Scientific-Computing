@@ -1,4 +1,4 @@
-"""Grundrisse einlesen und in gleich große Rasterzellen aufteilen."""
+"""Load floor plans and divide them into equal-area grid cells."""
 
 import json
 from dataclasses import dataclass
@@ -14,9 +14,9 @@ EPS = 1e-9
 
 def _number(value, name, minimum=None):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value):
-        raise ValueError(f"{name} muss eine endliche Zahl sein.")
+        raise ValueError(f"{name} must be a finite number.")
     if minimum is not None and value < minimum:
-        raise ValueError(f"{name} muss mindestens {minimum} betragen.")
+        raise ValueError(f"{name} must be at least {minimum}.")
     return float(value)
 
 
@@ -81,7 +81,7 @@ class Grid:
 
 
 def _zone_membership(polygon, points):
-    """Even-odd-Test mit getrennt ausgewiesenem Rand."""
+    """Use the even–odd rule and report boundary points separately."""
     inside = np.zeros(len(points), dtype=bool)
     boundary = np.zeros_like(inside)
     x, y = points.T
@@ -106,7 +106,7 @@ def zones_at(plan, points):
     for index, zone in enumerate(plan.zones):
         inside, boundary = _zone_membership(zone.polygon, points)
         if np.any(inside & (interior >= 0)):
-            raise ValueError("Zonen dürfen sich im Inneren nicht überlappen.")
+            raise ValueError("Zone interiors must be disjoint.")
         interior[inside] = index
         edge[boundary & (edge < 0)] = index
     return np.where(interior >= 0, interior, edge)
@@ -118,16 +118,16 @@ def load_floorplan(path):
     for item in data["zones"]:
         polygon = tuple(map(_point, item["polygon"]))
         if len(polygon) < 3 or len(set(polygon)) != len(polygon):
-            raise ValueError("Zonen brauchen mindestens drei verschiedene Eckpunkte ohne Schließpunkt.")
+            raise ValueError("Each zone needs at least three distinct vertices, listed without repeating the first.")
         vertices = np.asarray(polygon) - polygon[0]
         x, y = vertices.T
         if abs(x @ np.roll(y, -1) - y @ np.roll(x, -1)) <= EPS:
-            raise ValueError(f"Zone {item['name']} hat keine Fläche.")
-        zones.append(Zone(item["name"], polygon, _number(item.get("weight", 1), "Gewicht", EPS)))
+            raise ValueError(f"Zone {item['name']} has zero area.")
+        zones.append(Zone(item["name"], polygon, _number(item.get("weight", 1), "Weight", EPS)))
     materials = {
         name: Material(
-            _number(item["reference_thickness_m"], "Referenzdicke", EPS),
-            {band: _number(item["loss_db"][f"{band:g}"], "Dämpfung", 0) for band in BANDS},
+            _number(item["reference_thickness_m"], "Reference thickness", EPS),
+            {band: _number(item["loss_db"][f"{band:g}"], "Attenuation", 0) for band in BANDS},
         )
         for name, item in data["materials"].items()
     }
@@ -135,35 +135,35 @@ def load_floorplan(path):
     for item in data["walls"]:
         start, end = sorted((_point(item["start"]), _point(item["end"])))
         if start == end or item["material"] not in materials:
-            raise ValueError("Wandsegment braucht zwei verschiedene Endpunkte und ein bekanntes Material.")
-        walls.append(Wall(start, end, item["material"], _number(item["thickness_m"], "Dicke", EPS)))
+            raise ValueError("Each wall segment needs two distinct endpoints and a defined material.")
+        walls.append(Wall(start, end, item["material"], _number(item["thickness_m"], "Thickness", EPS)))
     candidates = tuple(
         AccessPoint(item["name"], _point(item["position"]),
-                    _number(item.get("tx_dbm", 17), "Sendeleistung"),
-                    _number(item.get("gain_dbi", 2), "Antennengewinn"))
+                    _number(item.get("tx_dbm", 17), "Transmit power"),
+                    _number(item.get("gain_dbi", 2), "Antenna gain"))
         for item in data["candidates"]
     )
     names = {ap.name: index for index, ap in enumerate(candidates)}
     if not zones or not candidates:
-        raise ValueError("Der Grundriss braucht mindestens eine Zone und einen AP-Kandidaten.")
+        raise ValueError("The floor plan needs at least one zone and one candidate AP location.")
     if len(names) != len(candidates) or len({ap.position for ap in candidates}) != len(candidates):
-        raise ValueError("AP-Namen und AP-Positionen müssen eindeutig sein.")
+        raise ValueError("AP names and locations must be unique.")
     existing_names = data.get("existing", [])
     if len(set(existing_names)) != len(existing_names) or not set(existing_names) <= names.keys():
-        raise ValueError("Die Bestandskonfiguration muss eindeutige AP-Kandidaten referenzieren.")
+        raise ValueError("The existing configuration must refer to distinct candidate APs.")
     plan = FloorPlan(
         data["name"], tuple(zones), tuple(walls), materials, candidates,
         tuple(names[name] for name in existing_names),
-        _number(data.get("grid_step_m", 0.25), "Rasterweite", EPS),
-        _number(data.get("rx_gain_dbi", 0), "Empfangsgewinn"),
+        _number(data.get("grid_step_m", 0.25), "Grid spacing", EPS),
+        _number(data.get("rx_gain_dbi", 0), "Receive antenna gain"),
     )
     if np.any(zones_at(plan, [ap.position for ap in candidates]) < 0):
-        raise ValueError("Alle AP-Kandidaten müssen im Gebäude liegen.")
+        raise ValueError("All candidate AP locations must be within the building.")
     return plan
 
 
 def make_grid(plan, step_m=None):
-    step = plan.grid_step_m if step_m is None else _number(step_m, "Rasterweite", EPS)
+    step = plan.grid_step_m if step_m is None else _number(step_m, "Grid spacing", EPS)
     vertices = np.asarray([point for zone in plan.zones for point in zone.polygon])
     lower, upper = vertices.min(axis=0), vertices.max(axis=0)
     nx, ny = (int(np.ceil(side / step)) for side in upper - lower)
@@ -174,6 +174,6 @@ def make_grid(plan, step_m=None):
     zones = zones_at(plan, points)
     mask = zones >= 0
     if not mask.any():
-        raise ValueError("Keine Rasterzelle liegt im Grundriss. Wähle eine kleinere Rasterweite.")
+        raise ValueError("The floor plan contains no grid cell centers. Choose a smaller grid spacing.")
     weights = np.array([zone.weight for zone in plan.zones])
     return Grid(x_edges, y_edges, zones.reshape(x.shape), points[mask], weights[zones[mask]])

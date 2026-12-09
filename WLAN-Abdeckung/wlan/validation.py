@@ -1,4 +1,4 @@
-"""Kalibrierung pro Frequenzband und Auswertung räumlich getrennter Messpunkte."""
+"""Calibrate by frequency band and evaluate on spatially held-out measurements."""
 
 import csv
 from dataclasses import dataclass
@@ -24,32 +24,32 @@ class Measurements:
 
 
 def load_measurements(path, plan):
-    """Liest beobachtete RSSI-Werte je AP. Die Aufteilung gilt je Standort."""
+    """Load observed RSSI per AP and check that each location belongs to a single split."""
     ap_indices = {ap.name: index for index, ap in enumerate(plan.candidates)}
     points, aps, bands, values, training = [], [], [], [], []
     split_by_location = {}
     with Path(path).open(encoding="utf-8-sig", newline="") as file:
         rows = csv.DictReader(file)
         if not set(MEASUREMENT_FIELDS) <= set(rows.fieldnames or []):
-            raise ValueError(f"Erwartete Messspalten: {', '.join(MEASUREMENT_FIELDS)}")
+            raise ValueError(f"The measurement file must include these columns: {', '.join(MEASUREMENT_FIELDS)}")
         for line, row in enumerate(rows, start=2):
             point = float(row["x_m"]), float(row["y_m"])
             band, rssi = float(row["band_ghz"]), float(row["rssi_dbm"])
             split = row["split"]
             if split not in ("calibration", "test") or band not in BANDS or row["ap"] not in ap_indices:
-                raise ValueError(f"Zeile {line}: Split, Band oder AP unbekannt.")
+                raise ValueError(f"Line {line} contains an unknown split, frequency band, or AP.")
             if not np.all(np.isfinite([*point, rssi])):
-                raise ValueError(f"Zeile {line}: Nicht-endliche Messdaten.")
+                raise ValueError(f"Line {line} contains non-finite measurement data.")
             location = tuple(round(value, 6) for value in point)
             if split_by_location.setdefault(location, split) != split:
-                raise ValueError(f"Zeile {line}: Ein Standort steht in beiden Datenteilen.")
+                raise ValueError(f"Line {line} contains a location assigned to both splits.")
             points.append(point)
             aps.append(ap_indices[row["ap"]])
             bands.append(band)
             values.append(rssi)
             training.append(split == "calibration")
     if not points or np.any(zones_at(plan, points) < 0):
-        raise ValueError("Die Messdatei ist leer oder enthält Positionen außerhalb des Gebäudegrundrisses.")
+        raise ValueError("Provide a measurement file with at least one row and all locations within the floor plan.")
     return Measurements(np.array(points), np.array(aps), np.array(bands), np.array(values), np.array(training))
 
 
@@ -57,7 +57,7 @@ def calibrate(plan, measurements, band, model):
     mask = (measurements.band == band) & measurements.calibration
     points, rssi = measurements.points[mask], measurements.rssi[mask]
     if not len(rssi):
-        raise ValueError(f"Keine Kalibrierdaten für {band:g} GHz.")
+        raise ValueError(f"Calibration data are required for {band:g} GHz.")
     senders = [plan.candidates[index] for index in measurements.ap[mask]]
     positions = np.array([ap.position for ap in senders])
     link_budget = np.array([ap.tx_dbm + ap.gain_dbi for ap in senders])
@@ -79,13 +79,13 @@ def calibrate(plan, measurements, band, model):
             parameter_names.append(name)
             lower_bounds.append(bound)
         else:
-            # Bei kollinearen Daten lässt sich dieser Parameter nicht separat schätzen.
+            # Keep the default value when collinearity prevents a separate estimate.
             target -= parameters[name] * column
     design = np.column_stack(columns)
     lower = np.array(lower_bounds)
     best_error = np.inf
     best_coefficients = None
-    # Höchstens zwei Untergrenzen. Pro aktiver Menge genügt ein lineares Least Squares.
+    # At most two lower bounds can be active. Each active set needs one linear least-squares fit.
     for count in range(len(columns)):
         for fixed in combinations(range(1, len(columns)), count):
             free = np.ones(len(columns), dtype=bool)
@@ -105,7 +105,7 @@ def test_predictions(plan, measurements, band, model):
     mask = (measurements.band == band) & ~measurements.calibration
     points, ap_indices = measurements.points[mask], measurements.ap[mask]
     if not len(points):
-        raise ValueError(f"Keine Testdaten für {band:g} GHz.")
+        raise ValueError(f"Test data are required for {band:g} GHz.")
     predicted = np.empty(len(points))
     for index in np.unique(ap_indices):
         rows = ap_indices == index

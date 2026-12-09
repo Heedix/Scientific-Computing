@@ -1,4 +1,4 @@
-"""Bereite die öffentlichen CampusRSSI-High-Obs-Messungen lokal für die Evaluation auf."""
+"""Prepare the public CampusRSSI High-Obs measurements for local evaluation."""
 
 import argparse
 import csv
@@ -44,7 +44,7 @@ def prepare(source, output, plan):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, help="Lokale nodeloc_ss.csv. Ohne Angabe von GitHub laden.")
+    parser.add_argument("--source", type=Path, help="Path to a local nodeloc_ss.csv. Defaults to downloading it from GitHub.")
     parser.add_argument("--output", type=Path, default=Path("ergebnisse/campusrssi_messungen.csv"))
     args = parser.parse_args()
     source = args.source
@@ -53,9 +53,9 @@ def main():
         source.parent.mkdir(parents=True, exist_ok=True)
         urlretrieve(SOURCE_URL, source)
     if source.resolve() == args.output.resolve():
-        parser.error("Quelldatei und Ausgabedatei müssen verschiedene Pfade haben.")
+        parser.error("The source and output files must have different paths.")
     valid, excluded = prepare(source, args.output, load_floorplan("data/campusrssi.json"))
-    print(f"{valid} Positionen behalten, {excluded} außerhalb der modellierten Fläche verworfen.")
+    print(f"Kept {valid} locations and excluded {excluded} outside the modeled area.")
     print(args.output)
 
 

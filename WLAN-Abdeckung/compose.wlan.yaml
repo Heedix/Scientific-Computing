@@ -1,4 +1,4 @@
-# Ergänzung zu Jupiter-Lab/compose.yaml. Relative Pfade beziehen sich auf die Basisdatei.
+# Override for Jupiter-Lab/compose.yaml. Relative paths are resolved from the base file.
 services:
   jupyter:
     volumes:

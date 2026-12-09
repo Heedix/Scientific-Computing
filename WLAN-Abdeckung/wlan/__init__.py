@@ -1,1 +1,1 @@
-"""Simulation und Optimierung der WLAN-Abdeckung auf einer Etage."""
+"""Simulate and optimize Wi-Fi coverage on one floor."""

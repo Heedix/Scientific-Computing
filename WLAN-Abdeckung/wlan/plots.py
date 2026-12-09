@@ -1,4 +1,4 @@
-"""Matplotlib-Darstellungen für Grundrisse und Empfangsraster."""
+"""Matplotlib plots for floor plans and received power grids."""
 
 import numpy as np
 from matplotlib.collections import LineCollection
@@ -10,10 +10,10 @@ def draw_floorplan(ax, plan, selection=(), labels=False):
         patch = Polygon(zone.polygon, fill=False, linestyle=":", linewidth=0.8, edgecolor="#727b80")
         ax.add_patch(patch)
         if labels:
-            # Für die Beschriftung der rechteckigen Beispielzonen.
+            # Place labels at the centers of the rectangular example zones.
             x, y = np.mean(zone.polygon, axis=0)
-            ax.text(x, y, f"{zone.name}\nGewicht {zone.weight:g}", ha="center", va="center", fontsize=8)
-    colors = {"beton": "#233541", "trockenbau": "#4d6775", "glas": "#278992", "holztuer": "#a26036"}
+            ax.text(x, y, f"{zone.name}\nWeight {zone.weight:g}", ha="center", va="center", fontsize=8)
+    colors = {"concrete": "#233541", "drywall": "#4d6775", "glass": "#278992", "wood_door": "#a26036"}
     walls = LineCollection(
         [(wall.start, wall.end) for wall in plan.walls],
         colors=[colors.get(wall.material, "#233541") for wall in plan.walls],

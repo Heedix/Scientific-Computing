@@ -1,4 +1,4 @@
-"""Messe Simulation und vollständige Suche sequenziell oder mit MPI."""
+"""Benchmark the simulation and exhaustive search sequentially or with MPI."""
 
 import argparse
 import csv
@@ -47,26 +47,26 @@ def main():
     parser.add_argument("--band", type=float, choices=BANDS, default=5.0)
     parser.add_argument("--max-aps", type=int, default=4)
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument("--mpi", action="store_true", help="Über mpiexec mit mehreren Prozessen starten.")
-    parser.add_argument("--output", type=Path, help="CSV-Datei. Standard: Ausgabe im Terminal.")
+    parser.add_argument("--mpi", action="store_true", help="Run with multiple processes via mpiexec.")
+    parser.add_argument("--output", type=Path, help="Write a CSV file. Defaults to standard output.")
     args = parser.parse_args()
     if args.repeats < 1:
-        parser.error("--repeats muss mindestens 1 sein.")
+        parser.error("--repeats must be at least 1.")
     mpi = comm = None
     if args.mpi:
         from mpi4py import MPI
 
         mpi, comm = MPI, MPI.COMM_WORLD
     elif any(int(os.environ.get(key, "1")) > 1 for key in ("PMI_SIZE", "OMPI_COMM_WORLD_SIZE")):
-        parser.error("Beim Start mit mpiexec ist --mpi erforderlich.")
+        parser.error("--mpi is required when running with mpiexec.")
     plan = load_floorplan(args.plan)
     if not 1 <= args.max_aps <= len(plan.candidates):
-        parser.error("--max-aps muss zwischen 1 und der Zahl der Kandidaten liegen.")
+        parser.error("--max-aps must be between 1 and the number of candidate locations.")
     objective = Objective()
     rows = []
     for step in args.steps:
         grid = make_grid(plan, step)
-        _trial(plan, grid, args.band, args.max_aps, objective, comm, mpi)  # Warmlauf
+        _trial(plan, grid, args.band, args.max_aps, objective, comm, mpi)  # Warm-up
         trials = [_trial(plan, grid, args.band, args.max_aps, objective, comm, mpi) for _ in range(args.repeats)]
         result = trials[-1][0]
         simulation, search, total = map(median, zip(*(seconds for _, seconds in trials)))

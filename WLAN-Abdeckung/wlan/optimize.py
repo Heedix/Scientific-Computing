@@ -1,4 +1,4 @@
-"""Vergleiche AP-Konfigurationen über eine gemeinsame Zielfunktion."""
+"""Compare AP configurations using a shared objective function."""
 
 from dataclasses import dataclass
 from itertools import combinations
@@ -17,9 +17,9 @@ class Objective:
 
     def __post_init__(self):
         if not all(map(isfinite, (self.threshold_dbm, self.ap_cost, self.min_signal_weight))):
-            raise ValueError("Zielparameter müssen endlich sein.")
+            raise ValueError("Objective parameters must be finite.")
         if self.ap_cost < 0 or self.min_signal_weight < 0:
-            raise ValueError("AP-Kosten und Gewicht der minimalen Signalstärke müssen nichtnegativ sein.")
+            raise ValueError("AP cost and the minimum signal weight must be nonnegative.")
 
 
 @dataclass(frozen=True)
@@ -68,18 +68,18 @@ class SearchResult:
 
 def _validate_budget(candidate_count, max_aps):
     if not 1 <= max_aps <= candidate_count:
-        raise ValueError("Das AP-Budget muss zwischen 1 und der Anzahl der Kandidaten liegen.")
+        raise ValueError("The AP budget must be between 1 and the number of candidate locations.")
 
 
 def exhaustive(scoring, max_aps, rank=0, size=1):
-    """Jeder Rank bekommt eigene Präfixe. Alle Kombinationen erscheinen genau einmal."""
+    """Assign distinct prefixes to each rank so every combination is evaluated once."""
     candidate_count = len(scoring.signals)
     _validate_budget(candidate_count, max_aps)
     best = {}
     evaluations = 0
     for count in range(1, max_aps + 1):
-        # Längere Restmengen enthalten mehr Kombinationen. Verteile große
-        # Präfixe im Zickzack über die Ranks, damit beide Enden zusammenfallen.
+        # Earlier prefixes leave more choices. Alternate rank order across
+        # blocks to balance prefixes with more and fewer combinations.
         for first in range(candidate_count - count + 1):
             block, offset = divmod(first, size)
             owner = offset if block % 2 == 0 else size - 1 - offset
@@ -103,7 +103,7 @@ def merge_searches(results):
 
 
 def greedy(scoring, max_aps):
-    """Erweitert die aktuelle Konfiguration um den jeweils besten Kandidaten."""
+    """Extend the current configuration with the best available candidate at each step."""
     candidate_count = len(scoring.signals)
     _validate_budget(candidate_count, max_aps)
     chosen = ()
