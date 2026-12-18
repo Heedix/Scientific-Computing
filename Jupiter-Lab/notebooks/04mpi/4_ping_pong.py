@@ -1,5 +1,4 @@
 from array import array
-import sys
 
 from mpi4py import MPI
 
@@ -38,26 +37,15 @@ def measure(comm, rank, message_bytes):
     return round_times
 
 
-def main():
-    comm = MPI.COMM_WORLD
-    rank = comm.Get_rank()
-    if comm.Get_size() != 2:
-        if rank == 0:
-            print("Start this program with exactly two MPI processes.", file=sys.stderr)
-        return 1
+comm = MPI.COMM_WORLD
+rank = comm.Get_rank()
 
+if rank == 0:
+    print("round_trip_seconds,message_bytes")
+
+for message_bytes in MESSAGE_SIZES:
+    round_times = measure(comm, rank, message_bytes)
+    # Print after measuring so terminal I/O stays outside the timed rounds.
     if rank == 0:
-        print("round_trip_seconds,message_bytes")
-
-    for message_bytes in MESSAGE_SIZES:
-        round_times = measure(comm, rank, message_bytes)
-        # Print after measuring so terminal I/O stays outside the timed rounds.
-        if rank == 0:
-            for elapsed in round_times:
-                print(f"{elapsed:.9f},{message_bytes}")
-
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+        for elapsed in round_times:
+            print(f"{elapsed:.9f},{message_bytes}")
